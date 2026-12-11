@@ -1,0 +1,6 @@
+{
+  "name": "PhotoSearch",
+  "description": "Search, explore, view, favourite, and download high-quality HD photos directly to your device gallery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

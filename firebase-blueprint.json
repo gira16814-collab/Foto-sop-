@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated PhotoSearch user profile and statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "totalDownloads": { "type": "integer", "description": "Total number of photos downloaded by the user." },
+        "totalFavourites": { "type": "integer", "description": "Total number of favourite photos saved by the user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "email", "totalDownloads", "totalFavourites", "createdAt", "updatedAt"]
+    },
+    "Photo": {
+      "title": "Photo",
+      "description": "Curated or admin-uploaded HD photo entry.",
+      "type": "object",
+      "properties": {
+        "photoTitle": { "type": "string", "description": "Descriptive photo title." },
+        "photoUrl": { "type": "string", "description": "Full resolution HTTPS photo URL." },
+        "thumbnailUrl": { "type": "string", "description": "Thumbnail HTTPS photo URL." },
+        "category": { "type": "string", "description": "Category name." },
+        "sourceName": { "type": "string", "description": "Attribution source name (e.g. Admin Upload, Unsplash, Pixabay, Wikimedia Commons)." },
+        "downloadUrl": { "type": "string", "description": "Direct HTTPS download URL." },
+        "uploadDate": { "type": "string", "description": "Human-readable upload date string." },
+        "isTrending": { "type": "boolean", "description": "Whether the photo appears in Trending." },
+        "isPopular": { "type": "boolean", "description": "Whether the photo appears in Popular." },
+        "isFeatured": { "type": "boolean", "description": "Whether the photo appears in Featured." },
+        "isPublic": { "type": "boolean", "description": "Whether the photo is visible to all signed-in users." },
+        "uploadedBy": { "type": "string", "description": "Admin UID who uploaded the photo." },
+        "photographerName": { "type": "string", "description": "Optional photographer attribution." },
+        "licenseInfo": { "type": "string", "description": "Optional copyright/license details." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["photoTitle", "photoUrl", "thumbnailUrl", "category", "sourceName", "downloadUrl", "uploadDate", "isTrending", "isPopular", "isFeatured", "isPublic", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Photo category managed by admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category display name." },
+        "slug": { "type": "string", "description": "URL/query slug for the category." },
+        "coverUrl": { "type": "string", "description": "HTTPS cover image URL for category card." },
+        "sortOrder": { "type": "integer", "description": "Display order index." },
+        "isActive": { "type": "boolean", "description": "Whether category is active and visible." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["name", "slug", "coverUrl", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Favourite": {
+      "title": "Favourite",
+      "description": "A user's saved favourite photo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "photoId": { "type": "string", "description": "Identifier of the favourited photo." },
+        "photoTitle": { "type": "string", "description": "Photo title." },
+        "photoUrl": { "type": "string", "description": "Full resolution HTTPS photo URL." },
+        "thumbnailUrl": { "type": "string", "description": "Thumbnail HTTPS photo URL." },
+        "downloadUrl": { "type": "string", "description": "Direct HTTPS download URL." },
+        "category": { "type": "string", "description": "Photo category." },
+        "sourceName": { "type": "string", "description": "Photo source name." },
+        "photographerName": { "type": "string", "description": "Optional photographer attribution." },
+        "licenseInfo": { "type": "string", "description": "Optional license details." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "photoId", "photoTitle", "photoUrl", "thumbnailUrl", "downloadUrl", "category", "sourceName", "createdAt"]
+    },
+    "DownloadRecord": {
+      "title": "DownloadRecord",
+      "description": "Record of a photo downloaded to the user's device gallery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "photoId": { "type": "string", "description": "Identifier of the downloaded photo." },
+        "photoTitle": { "type": "string", "description": "Photo title." },
+        "photoUrl": { "type": "string", "description": "Full resolution HTTPS photo URL." },
+        "thumbnailUrl": { "type": "string", "description": "Thumbnail HTTPS photo URL." },
+        "downloadUrl": { "type": "string", "description": "Direct HTTPS download URL." },
+        "localUri": { "type": "string", "description": "Local MediaStore content URI for offline viewing." },
+        "localPath": { "type": "string", "description": "Human-readable folder path (e.g. Pictures/PhotoSearch/file.jpg)." },
+        "category": { "type": "string", "description": "Photo category." },
+        "sourceName": { "type": "string", "description": "Photo source name." },
+        "downloadedDate": { "type": "string", "description": "Formatted download date string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "photoId", "photoTitle", "photoUrl", "thumbnailUrl", "downloadUrl", "localUri", "localPath", "category", "sourceName", "downloadedDate", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized administrator record.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "description": "Firebase Auth UID of the administrator." },
+        "email": { "type": "string", "description": "Admin email address." },
+        "displayName": { "type": "string", "description": "Admin display name." },
+        "role": { "type": "string", "enum": ["super_admin", "moderator"], "description": "Administrator role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["adminUid", "email", "displayName", "role", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings and policy copy.",
+      "type": "object",
+      "properties": {
+        "privacyPolicyText": { "type": "string", "description": "Privacy policy text." },
+        "termsText": { "type": "string", "description": "Terms and conditions text." },
+        "aboutText": { "type": "string", "description": "About PhotoSearch text." },
+        "contactEmail": { "type": "string", "description": "Support contact email." },
+        "bannerAdsEnabled": { "type": "boolean", "description": "Whether home banner ads are enabled." },
+        "appOpenAdsEnabled": { "type": "boolean", "description": "Whether app open ads are enabled." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["privacyPolicyText", "termsText", "aboutText", "contactEmail", "bannerAdsEnabled", "appOpenAdsEnabled", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles isolated to owner and admins."
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/Photo" },
+      "description": "Admin-managed HD photos visible to signed-in users."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Admin-managed photo categories visible to signed-in users."
+    },
+    "/favourites/{favouriteId}": {
+      "schema": { "$ref": "#/entities/Favourite" },
+      "description": "User-scoped favourite photos."
+    },
+    "/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadRecord" },
+      "description": "User-scoped download history records."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized admin accounts."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global app configuration and policy metadata."
+    }
+  }
+}

@@ -1,0 +1,284 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isHttpsUrl(url) {
+      return url is string && url.size() >= 10 && url.size() <= 1000 && url.matches('^https://.*');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'gira16814@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUser(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.totalDownloads is int && data.totalDownloads >= 0 &&
+             data.totalFavourites is int && data.totalFavourites >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhoto(data) {
+      return data.photoTitle is string && data.photoTitle.size() >= 1 && data.photoTitle.size() <= 120 &&
+             isHttpsUrl(data.photoUrl) &&
+             isHttpsUrl(data.thumbnailUrl) &&
+             isHttpsUrl(data.downloadUrl) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 80 &&
+             data.uploadDate is string && data.uploadDate.size() >= 1 && data.uploadDate.size() <= 40 &&
+             data.isTrending is bool &&
+             data.isPopular is bool &&
+             data.isFeatured is bool &&
+             data.isPublic is bool &&
+             data.uploadedBy is string && isValidId(data.uploadedBy) &&
+             (!('photographerName' in data) || (data.photographerName is string && data.photographerName.size() <= 100)) &&
+             (!('licenseInfo' in data) || (data.licenseInfo is string && data.licenseInfo.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 &&
+             isHttpsUrl(data.coverUrl) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.isActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavourite(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.photoId is string && data.photoId.size() >= 1 && data.photoId.size() <= 128 &&
+             data.photoTitle is string && data.photoTitle.size() >= 1 && data.photoTitle.size() <= 120 &&
+             isHttpsUrl(data.photoUrl) &&
+             isHttpsUrl(data.thumbnailUrl) &&
+             isHttpsUrl(data.downloadUrl) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 80 &&
+             (!('photographerName' in data) || (data.photographerName is string && data.photographerName.size() <= 100)) &&
+             (!('licenseInfo' in data) || (data.licenseInfo is string && data.licenseInfo.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidDownload(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.photoId is string && data.photoId.size() >= 1 && data.photoId.size() <= 128 &&
+             data.photoTitle is string && data.photoTitle.size() >= 1 && data.photoTitle.size() <= 120 &&
+             isHttpsUrl(data.photoUrl) &&
+             isHttpsUrl(data.thumbnailUrl) &&
+             isHttpsUrl(data.downloadUrl) &&
+             data.localUri is string && data.localUri.size() <= 1000 &&
+             data.localPath is string && data.localPath.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 80 &&
+             data.downloadedDate is string && data.downloadedDate.size() >= 1 && data.downloadedDate.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdmin(data) {
+      return data.adminUid is string && isValidId(data.adminUid) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.role in ['super_admin', 'moderator'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.privacyPolicyText is string && data.privacyPolicyText.size() >= 1 && data.privacyPolicyText.size() <= 5000 &&
+             data.termsText is string && data.termsText.size() >= 1 && data.termsText.size() <= 5000 &&
+             data.aboutText is string && data.aboutText.size() >= 1 && data.aboutText.size() <= 2000 &&
+             data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 150 &&
+             data.bannerAdsEnabled is bool &&
+             data.appOpenAdsEnabled is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- 1. USERS COLLECTION (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'totalDownloads', 'totalFavourites', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'totalDownloads', 'totalFavourites', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'totalDownloads', 'totalFavourites', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- 2. PHOTOS COLLECTION (Admin-Managed Curated Catalog) ---
+    match /photos/{photoId} {
+      allow get: if isSignedIn() && isValidId(photoId) && (existing().isPublic == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isPublic == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(photoId) &&
+                       isAdmin() &&
+                       incoming().uploadedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['photoTitle', 'photoUrl', 'thumbnailUrl', 'category', 'sourceName', 'downloadUrl', 'uploadDate', 'isTrending', 'isPopular', 'isFeatured', 'isPublic', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['photoTitle', 'photoUrl', 'thumbnailUrl', 'category', 'sourceName', 'downloadUrl', 'uploadDate', 'isTrending', 'isPopular', 'isFeatured', 'isPublic', 'uploadedBy', 'photographerName', 'licenseInfo', 'createdAt', 'updatedAt']) &&
+                       isValidPhoto(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(photoId) &&
+                       isValidPhoto(incoming()) &&
+                       isAdmin() &&
+                       incoming().uploadedBy == existing().uploadedBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['photoTitle', 'photoUrl', 'thumbnailUrl', 'category', 'sourceName', 'downloadUrl', 'uploadDate', 'isTrending', 'isPopular', 'isFeatured', 'isPublic', 'photographerName', 'licenseInfo', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(photoId) && isAdmin();
+    }
+
+    // --- 3. CATEGORIES COLLECTION ---
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(categoryId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['name', 'slug', 'coverUrl', 'sortOrder', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'slug', 'coverUrl', 'sortOrder', 'isActive', 'createdAt', 'updatedAt']) &&
+                       isValidCategory(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'coverUrl', 'sortOrder', 'isActive', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    // --- 4. FAVOURITES COLLECTION (User-Scoped) ---
+    match /favourites/{favouriteId} {
+      allow get: if isSignedIn() && isValidId(favouriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(favouriteId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'photoId', 'photoTitle', 'photoUrl', 'thumbnailUrl', 'downloadUrl', 'category', 'sourceName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'photoId', 'photoTitle', 'photoUrl', 'thumbnailUrl', 'downloadUrl', 'category', 'sourceName', 'photographerName', 'licenseInfo', 'createdAt']) &&
+                       isValidFavourite(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(favouriteId) &&
+                       isValidFavourite(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['photoTitle', 'photoUrl', 'thumbnailUrl', 'downloadUrl', 'category', 'sourceName', 'photographerName', 'licenseInfo']);
+
+      allow delete: if isSignedIn() && isValidId(favouriteId) && existing().userId == request.auth.uid;
+    }
+
+    // --- 5. DOWNLOADS COLLECTION (User-Scoped) ---
+    match /downloads/{downloadId} {
+      allow get: if isSignedIn() && isValidId(downloadId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(downloadId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'photoId', 'photoTitle', 'photoUrl', 'thumbnailUrl', 'downloadUrl', 'localUri', 'localPath', 'category', 'sourceName', 'downloadedDate', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'photoId', 'photoTitle', 'photoUrl', 'thumbnailUrl', 'downloadUrl', 'localUri', 'localPath', 'category', 'sourceName', 'downloadedDate', 'createdAt']) &&
+                       isValidDownload(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(downloadId) && existing().userId == request.auth.uid;
+    }
+
+    // --- 6. ADMINS COLLECTION ---
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(adminId) &&
+                       isAdmin() &&
+                       incoming().adminUid == adminId &&
+                       incoming().keys().hasAll(['adminUid', 'email', 'displayName', 'role', 'createdAt']) &&
+                       incoming().keys().hasOnly(['adminUid', 'email', 'displayName', 'role', 'createdAt']) &&
+                       isValidAdmin(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(adminId) &&
+                       isValidAdmin(incoming()) &&
+                       isAdmin() &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+
+      allow delete: if isSignedIn() && isValidId(adminId) && isAdmin();
+    }
+
+    // --- 7. APP SETTINGS COLLECTION ---
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(settingId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['privacyPolicyText', 'termsText', 'aboutText', 'contactEmail', 'bannerAdsEnabled', 'appOpenAdsEnabled', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['privacyPolicyText', 'termsText', 'aboutText', 'contactEmail', 'bannerAdsEnabled', 'appOpenAdsEnabled', 'updatedAt']) &&
+                       isValidAppSettings(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(settingId) &&
+                       isValidAppSettings(incoming()) &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['privacyPolicyText', 'termsText', 'aboutText', 'contactEmail', 'bannerAdsEnabled', 'appOpenAdsEnabled', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
